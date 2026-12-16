@@ -1,0 +1,2 @@
+# aeru-start
+FTJS! AERU START - MUSIC VILLAGE
