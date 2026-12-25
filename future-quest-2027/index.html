@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f2e8">
+  <title>🔮 FUTURE QUEST 2027｜アエル</title>
+  <style>
+    :root { color-scheme: light; --ink:#28352f; --muted:#5d6b62; --green:#335f4d; --gold:#c39a55; --paper:#fffdf8; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% 0%,#fffdf7 0,#f4efe4 72%); color:var(--ink); font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; line-height:1.8; }
+    main { width:min(100% - 32px,620px); margin:0 auto; padding:clamp(38px,9vh,78px) 0 42px; }
+    .card { text-align:center; background:var(--paper); border:1px solid #e6dece; border-radius:24px; padding:clamp(28px,7vw,54px) clamp(20px,6vw,48px); box-shadow:0 16px 45px #28352f12; }
+    .mark { color:var(--gold); font-size:30px; letter-spacing:.12em; margin:0 0 6px }
+    h1 { margin:0; font-size:clamp(28px,8vw,42px); letter-spacing:.06em; line-height:1.35 }
+    .subtitle { margin:8px 0 28px; color:var(--green); font-size:14px; letter-spacing:.13em; font-weight:650 }
+    .welcome { font-size:clamp(16px,4vw,19px); margin:0 0 26px }
+    button { width:100%; min-height:58px; border:0; border-radius:14px; padding:14px 18px; color:white; background:var(--green); font:inherit; font-weight:700; cursor:pointer; box-shadow:0 5px 0 #234737; transition:transform .12s,box-shadow .12s }
+    button:hover { background:#294f3e } button:active { transform:translateY(3px); box-shadow:0 2px 0 #234737 } button:focus-visible { outline:3px solid var(--gold); outline-offset:4px }
+    #status { min-height:2em; margin:18px 0 10px; color:var(--green); font-weight:650 }
+    .instructions { margin:12px 0 20px; color:var(--muted); font-size:14px }
+    .pace { margin:0 0 20px; font-size:15px }
+    .privacy { margin:22px 0 0; color:#68736b; font-size:12px; line-height:1.7 }
+    footer { padding:24px 0 0; text-align:center; color:#69756d; font-size:12px; letter-spacing:.08em }
+    #fallback { margin-top:20px; text-align:left }
+    #fallback[hidden] { display:none }
+    #fallback label { display:block; margin-bottom:8px; font-weight:700 }
+    textarea { width:100%; min-height:220px; resize:vertical; border:1px solid #c9cfc8; border-radius:10px; padding:12px; background:#fff; color:#27332d; font:13px/1.65 ui-monospace,monospace }
+    @media (max-width:380px) { main { width:calc(100% - 22px) } .card { border-radius:18px } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; scroll-behavior:auto!important } }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card" aria-labelledby="title">
+      <p class="mark" aria-hidden="true">✦</p>
+      <h1 id="title">🔮 FUTURE QUEST 2027</h1>
+      <p class="subtitle">FTJS! コンシェルジュ アエル</p>
+      <p class="welcome">ようこそ、未来への冒険へ！<br>アエルと過去を探り、2027年を想像しよう。</p>
+      <button id="copy" type="button">📋 未来予測プロンプトをコピー</button>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p class="instructions">コピーした文章を、ChatGPTなど、普段お使いのAIの新しいチャットに貼り付けて送信してください。</p>
+      <p class="pace">どうぞ、ご自身のペースでお楽しみくださいね。</p>
+      <p class="privacy">※AIの利用環境によって応答内容が異なる場合があります。個人情報や機密情報の入力はお控えください。</p>
+      <div id="fallback" hidden>
+        <label for="prompt">コピーできませんでした。下の文章を選択してコピーしてください。</label>
+        <textarea id="prompt" readonly spellcheck="false" aria-label="未来予測専用プロンプト"></textarea>
+      </div>
+    </section>
+    <footer>FTJS! — Free Talking Jam School</footer>
+  </main>
+  <script>
+    const button = document.querySelector('#copy');
+    const status = document.querySelector('#status');
+    const fallback = document.querySelector('#fallback');
+    const textarea = document.querySelector('#prompt');
+
+    async function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.append(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      if (!copied) throw new Error('Clipboard copy was not confirmed');
+    }
+
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      status.textContent = '';
+      fallback.hidden = true;
+      try {
+        const response = await fetch('./prompt.txt', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Prompt could not be loaded');
+        const prompt = await response.text();
+        if (!prompt.trim()) throw new Error('Prompt is empty');
+        await copyText(prompt);
+        status.textContent = 'コピーできました！お使いのAIに貼り付けてください。';
+      } catch (error) {
+        status.textContent = 'コピーできませんでした。下の文章を選択してコピーしてください。';
+        try {
+          const response = await fetch('./prompt.txt', { cache: 'no-store' });
+          if (!response.ok) throw new Error('Prompt could not be loaded');
+          textarea.value = await response.text();
+          fallback.hidden = false;
+          textarea.focus();
+          textarea.select();
+        } catch (loadError) {
+          status.textContent = '文章を読み込めませんでした。ページを再読み込みしてお試しください。';
+        }
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
